@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="./favicon.svg" />
+    <title>frontend-nav</title>
+    <style>
+      html {
+        background-color: #121314;
+        color: #bbbebf;
+      }
+      nav-list,
+      nav-box {
+        display: flex;
+        flex-direction: column;
+      }
+      nav-list {
+        gap: 20px;
+      }
+      nav-box {
+        gap: 10px;
+      }
+      nav-box b {
+        color: #d4d4d4;
+      }
+      a {
+        align-self: flex-start;
+        color: #79c0ff;
+        text-decoration: none;
+      }
+      a:hover {
+        color: #a5d6ff;
+        text-decoration: underline;
+      }
+      a::before {
+        content: "";
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        border-radius: 50%;
+        background-color: var(--status-color);
+        transition: background-color 0.5s ease;
+      }
+      a.online {
+        --status-color: #7ee787;
+      }
+      a.offline {
+        --status-color: #ff7b72;
+      }
+    </style>
+  </head>
+  <body>
+    <nav-list></nav-list>
+    <script>
+      // ===== 配置区：维护时只改这里 =====
+      const HOST = "http://localhost";
+      const FETCH_TIMEOUT = 1000; // 状态检测超时（毫秒）
+      const REFRESH_INTERVAL = 5000; // 状态刷新间隔（毫秒）
+      // title: 分组标题；links: 每个入口的 label + port
+      // 某个入口不在本机或带路径时，可用 url 覆盖，如 { label: "x", url: "http://127.0.0.1:5000/" }
+      const NAV_LIST = [
+        // {
+        //   title: "example",
+        //   links: [
+        //     { label: "dev", port: 5001 },
+        //     { label: "container", port: 5101 },
+        //   ],
+        // },
+      ];
+      // ===== 根据配置生成 DOM =====
+      const nav_list = document.querySelector("nav-list");
+      NAV_LIST.forEach((item) => {
+        const box = document.createElement("nav-box");
+        const title = document.createElement("b");
+        title.textContent = item.title + ":";
+        box.appendChild(title);
+        item.links.forEach((link) => {
+          const label = document.createElement("span");
+          label.textContent = link.label;
+          const a = document.createElement("a");
+          a.href = link.url ?? `${HOST}:${link.port}/`;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.textContent = a.href;
+          box.appendChild(label);
+          box.appendChild(a);
+        });
+        nav_list.appendChild(box);
+      });
+      // ===== 状态检测 =====
+      const nav_a_list = document.querySelectorAll("nav-box a");
+      function update_status() {
+        nav_a_list.forEach(async (nav_a) => {
+          try {
+            const controller = new AbortController();
+            setTimeout(() => controller.abort(), FETCH_TIMEOUT);
+            await fetch(nav_a.href, {
+              mode: "no-cors",
+              signal: controller.signal,
+            });
+            nav_a.className = "online";
+          } catch {
+            nav_a.className = "offline";
+          }
+        });
+      }
+      update_status();
+      setInterval(update_status, REFRESH_INTERVAL);
+    </script>
+  </body>
+</html>
